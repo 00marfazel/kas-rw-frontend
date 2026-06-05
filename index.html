@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KasRW - Sistem Keuangan RT/RW</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .card { transition: all 0.3s; }
+    .card:hover { transform: translateY(-5px); }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-50 via-white to-teal-50 min-h-screen">
+
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <!-- Header -->
+    <div class="bg-emerald-600 text-white rounded-3xl p-8 mb-10 flex items-center gap-5 shadow-xl">
+      <div class="bg-white text-emerald-600 p-5 rounded-2xl text-5xl shadow-inner">💰</div>
+      <div>
+        <h1 class="text-5xl font-bold tracking-tight">KasRW</h1>
+        <p class="text-emerald-100 text-xl">Sistem Manajemen Keuangan RT / RW</p>
+      </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10" id="dashboard-cards">
+      <!-- Diisi oleh JavaScript -->
+    </div>
+
+    <!-- Form Transaksi -->
+    <div class="bg-white rounded-3xl shadow-xl p-8 mb-10">
+      <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+        <i class="fas fa-plus-circle text-emerald-600"></i> Tambah / Edit Transaksi
+      </h2>
+      <form id="transaksiForm" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <input type="date" id="tanggal" class="p-4 border border-gray-300 rounded-2xl focus:outline-none focus:border-emerald-500" required>
+        <input type="text" id="keterangan" placeholder="Keterangan transaksi" class="p-4 border border-gray-300 rounded-2xl focus:outline-none focus:border-emerald-500" required>
+        <select id="jenis" class="p-4 border border-gray-300 rounded-2xl focus:outline-none focus:border-emerald-500">
+          <option value="pemasukan">Pemasukan</option>
+          <option value="pengeluaran">Pengeluaran</option>
+        </select>
+        <input type="number" id="jumlah" placeholder="Jumlah (Rp)" class="p-4 border border-gray-300 rounded-2xl focus:outline-none focus:border-emerald-500" required>
+        <input type="text" id="admin" placeholder="Nama Admin" class="p-4 border border-gray-300 rounded-2xl focus:outline-none focus:border-emerald-500">
+        <button type="submit" class="md:col-span-5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-4 rounded-2xl text-lg transition">
+          💾 Simpan Transaksi
+        </button>
+      </form>
+    </div>
+
+    <!-- Tabel Transaksi -->
+    <div class="bg-white rounded-3xl shadow-xl p-8">
+      <h2 class="text-2xl font-bold mb-6">Daftar Transaksi</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b text-gray-500 text-left">
+              <th class="pb-4">Tanggal</th>
+              <th class="pb-4">Jenis</th>
+              <th class="pb-4">Jumlah</th>
+              <th class="pb-4">Keterangan</th>
+              <th class="pb-4">Admin</th>
+              <th class="pb-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabel-body" class="text-sm divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://54.196.124.163:8000";   // GANTI dengan IP backend kamu
+
+    async function loadDashboard() {
+      const res = await fetch(API_BASE + "/dashboard");
+      const data = await res.json();
+      
+      document.getElementById("dashboard-cards").innerHTML = `
+        <div class="bg-white rounded-3xl p-7 shadow card">
+          <p class="text-emerald-600 font-medium">Total Pemasukan</p>
+          <p class="text-4xl font-bold text-emerald-600 mt-2">Rp ${data.total_pemasukan.toLocaleString('id-ID')}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-7 shadow card">
+          <p class="text-red-600 font-medium">Total Pengeluaran</p>
+          <p class="text-4xl font-bold text-red-600 mt-2">Rp ${data.total_pengeluaran.toLocaleString('id-ID')}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-7 shadow card">
+          <p class="text-blue-600 font-medium">Saldo Akhir</p>
+          <p class="text-4xl font-bold text-blue-600 mt-2">Rp ${data.saldo_akhir.toLocaleString('id-ID')}</p>
+        </div>
+      `;
+    }
+
+    async function loadTransaksi() {
+      const res = await fetch(API_BASE + "/transaksi");
+      const data = await res.json();
+      let html = "";
+      data.forEach(t => {
+        html += `
+          <tr class="hover:bg-gray-50">
+            <td class="py-4">${t.tanggal}</td>
+            <td><span class="px-5 py-1 rounded-full text-xs font-medium ${t.jenis === 'pemasukan' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${t.jenis}</span></td>
+            <td class="font-semibold text-lg">Rp ${Number(t.jumlah).toLocaleString('id-ID')}</td>
+            <td>${t.keterangan}</td>
+            <td>${t.admin || '-'}</td>
+            <td class="text-center">
+              <button onclick="editTransaksi(${t.id})" class="text-blue-600 hover:text-blue-800 mx-2"><i class="fas fa-edit"></i></button>
+              <button onclick="hapusTransaksi(${t.id})" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`;
+      });
+      document.getElementById("tabel-body").innerHTML = html;
+    }
+
+    let editId = null;
+    document.getElementById("transaksiForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = {
+        tanggal: document.getElementById("tanggal").value,
+        keterangan: document.getElementById("keterangan").value,
+        jenis: document.getElementById("jenis").value,
+        jumlah: parseFloat(document.getElementById("jumlah").value),
+        admin: document.getElementById("admin").value || null
+      };
+
+      if (editId) {
+        await fetch(`${API_BASE}/transaksi/${editId}`, {
+          method: "PUT",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(data)
+        });
+        editId = null;
+      } else {
+        await fetch(`${API_BASE}/transaksi`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(data)
+        });
+      }
+
+      document.getElementById("transaksiForm").reset();
+      loadTransaksi();
+      loadDashboard();
+    });
+
+    window.editTransaksi = (id) => {
+      alert("Untuk Edit: Isi form di atas sesuai data yang ingin diubah, lalu klik Simpan Transaksi.");
+      editId = id;
+    };
+
+    window.hapusTransaksi = async (id) => {
+      if (confirm("Yakin ingin menghapus transaksi ini?")) {
+        await fetch(`${API_BASE}/transaksi/${id}`, { method: "DELETE" });
+        loadTransaksi();
+        loadDashboard();
+      }
+    };
+
+    // Load data saat halaman dibuka
+    loadDashboard();
+    loadTransaksi();
+  </script>
+</body>
+</html>
